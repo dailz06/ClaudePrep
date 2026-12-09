@@ -41,6 +41,7 @@ h2{font-size:1.35rem;font-weight:750}
 p{margin:0 0 .75em}
 sub,sup{font-size:.72em;line-height:0}
 .muted{color:var(--muted)}
+[hidden]{display:none!important}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .lbl{font-family:var(--fb);font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 .6em}
 .eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 .25em}
@@ -172,8 +173,35 @@ table.mini th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;col
 .qt-t b{display:block;font-family:var(--fd);font-size:1.04rem}
 .cue{display:block;font-size:.86rem;color:var(--muted)}
 .chip{font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;border:1px solid var(--line);color:var(--muted)}
-.chip.practicing{background:var(--warnbg);color:var(--warn);border-color:transparent}
-.chip.mastered{background:var(--okbg);color:var(--ok);border-color:transparent}
+.chip.learning{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.chip.m-clean{background:var(--okbg);color:var(--ok);border-color:transparent}
+.chip.m-silly{background:var(--okbg);color:var(--ok);border-color:var(--warn);border-style:dashed}
+.chip.m-concept{background:var(--idea);color:var(--ideaink);border-color:transparent}
+.prior{display:block;font-size:.8rem;color:var(--ideaink);margin-top:2px}
+.post{margin-top:10px;padding:10px 12px;border-radius:6px;background:var(--sunk)}
+.post .lbl{margin:0 0 6px}
+.tagrow,.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds{margin-top:8px}
+.btn.sm{font-size:.82rem;padding:5px 10px}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.post .note{margin:.5em 0 0}
+.kbars{display:grid;gap:6px;margin:.3em 0 .8em}
+.kbar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:.88rem}
+.kbar .bar{height:8px}
+.kbar .n{font-family:var(--fm);font-size:.8rem;text-align:right;color:var(--muted)}
+.wlist{list-style:none;padding:0;margin:.2em 0 .8em;display:grid;gap:4px}
+.wlist li{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.9rem}
+.wlist button{flex:none}
+.stats4{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:.4em 0 1em}
+.stats4 div{background:var(--sunk);border-radius:6px;padding:8px 10px}
+.stats4 b{display:block;font-family:var(--fd);font-size:1.4rem;font-variant-numeric:tabular-nums}
+.stats4 span{font-size:.78rem;color:var(--muted)}
+.syncline{font-size:.84rem;color:var(--muted);margin:.6em 0 0}
+.iobox{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.iobox textarea{width:100%;min-height:5em;font-family:var(--fm);font-size:.8rem;border:1.5px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:6px}
+details.more summary{cursor:pointer;font-size:.86rem;color:var(--muted)}
+.mopts{display:grid;gap:6px;margin-top:10px}
+.cold-intro{max-width:66ch}
 .qbox{margin-left:38px;min-width:0}
 .qprompt{background:var(--sunk);border-radius:8px;padding:12px 14px;margin-bottom:10px;overflow-x:auto}
 .ansrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -231,7 +259,7 @@ ol.sol li{font-size:.93rem;overflow-wrap:anywhere}
 .chk input{width:18px;height:18px;accent-color:var(--brand)}
 select{font:inherit;padding:7px 10px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
 .exhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;font-family:var(--fm);font-size:.86rem;margin:18px 0 8px}
-#ex-tag{display:inline-block;font-size:.8rem;font-weight:700;color:var(--accent);background:var(--sunk);padding:4px 10px;border-radius:999px;margin-bottom:10px}
+#ex-tag,.runtag{display:inline-block;font-size:.8rem;font-weight:700;color:var(--accent);background:var(--sunk);padding:4px 10px;border-radius:999px;margin-bottom:10px}
 #ex-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
 #ex-box .qbox{margin:0}
 .res-h{display:flex;gap:20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:18px 0}
@@ -284,6 +312,8 @@ select{font:inherit;padding:7px 10px;border-radius:6px;border:1.5px solid var(--
 </div></header>
 <main class="wrap" id="main">
   <section class="view" id="view-start"></section>
+  <section class="view exam-wrap" id="view-cold" hidden></section>
+  <section class="view exam-wrap" id="view-method" hidden></section>
   <section class="view exam-wrap" id="view-exam" hidden></section>
   <section class="view" id="view-ref" hidden></section>
 </main>
@@ -365,11 +395,88 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 let ST=load(KEY,{}); const UI=load(KEY+'-ui',{topic:{},tab:{}}); UI.topic=UI.topic||{}; UI.tab=UI.tab||{};
 const saveUI=()=>store(KEY+'-ui',UI);
 const tk=(c,t,y)=>c.id+'.'+t.id+'.'+y.id;
-const NEED=C.masteryStreak||2;
-function record(k,ok){const s=ST[k]||{a:0,c:0,st:0};s.a++;if(ok){s.c++;s.st++;}else s.st=0;ST[k]=s;store(KEY,ST);refreshProgress();}
-const status=k=>{const s=ST[k];if(!s||!s.a)return 'new';return s.st>=NEED?'mastered':'practicing';};
-const STLABEL={new:'New',practicing:'Practicing',mastered:'Mastered'};
-const ALL=[]; CHS.forEach(c=>c.topics.forEach(t=>t.types.forEach(y=>ALL.push({c,t,y,k:tk(c,t,y)}))));
+const ALL=[],BYK={}; CHS.forEach(c=>c.topics.forEach(t=>t.types.forEach(y=>{const x={c,t,y,k:tk(c,t,y)};ALL.push(x);BYK[x.k]=x;})));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const plain=s=>String(s==null?'':s).replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
+const clone=o=>JSON.parse(JSON.stringify(o));
+/* Progress model (v2). One record per question type:
+   {v:2, t:last activity ms, a:attempts, c:correct, m:mastered?, how:'clean'|'silly'|'concept',
+    cold:'right'|'wrong'|'dk'|'guess' (cold-test result), log:[{t,ev,mode,open?,tag?,kind?,drop?}],
+    mt:[method-drill tries, right], cf:{confusedWithKey:n}}
+   ev = right | wrong | dk (don't know) | guess (right but guessed). A type is mastered the first time it
+   is answered right. Misses before that stay "open"; when it is mastered, how = clean (no misses),
+   silly (every miss tagged silly) or concept (anything else: untagged, don't know, guessed).
+   A miss on a mastered type (any mode) demotes it to learning. */
+const DAY=864e5, WIPE_DAYS=C.wipeDays||183;
+const W=Object.assign({clean:1,silly:1.5,concept:3,open:3},C.examWeights||{});
+const SILLY=C.sillyKinds||['Sign error','Arithmetic','Algebra slip','Misread the question','Skipped a step','Copied a number wrong','Notation / units','Other'];
+(function migrate(){let ch=false;const now=Date.now();Object.keys(ST).forEach(k=>{const s=ST[k];if(!s||s.v===2)return;ch=true;
+  const n={v:2,t:now,a:s.a||0,c:s.c||0,m:false,how:null,log:[]};
+  if((s.st||0)>=(C.masteryStreak||2)){n.m=true;n.how=s.a===s.c?'clean':'concept';}
+  ST[k]=n;});if(ch)store(KEY,ST);})();
+/* automatic wipe: anything untouched for WIPE_DAYS (default ~6 months) is deleted */
+const CUT=()=>Date.now()-WIPE_DAYS*DAY;
+(function purge(){let ch=false;Object.keys(ST).forEach(k=>{if(!ST[k]||!(ST[k].t>CUT())){delete ST[k];ch=true;}});if(ch)store(KEY,ST);})();
+const rec=k=>ST[k]||(ST[k]={v:2,t:0,a:0,c:0,m:false,how:null,log:[]});
+const worst=op=>op.every(e=>e.ev==='wrong'&&e.tag==='silly')?'silly':'concept';
+function save(k){store(KEY,ST);pushDB(k);refreshProgress();}
+/* result(k, ev, mode) → undo handle {k, before, e}; e is the log entry (tag it later with tagMiss) */
+function result(k,ev,mode){
+  const before=ST[k]?clone(ST[k]):null, s=rec(k); s.t=Date.now(); s.a++;
+  if(mode==='cold') s.cold=ev;
+  const e={t:s.t,ev,mode};
+  if(ev==='right'){ s.c++; if(!s.m){const op=s.log.filter(x=>x.open); s.how=op.length?worst(op):'clean'; s.m=true; s.log.forEach(x=>delete x.open);} }
+  else { e.open=true; if(s.m){ s.m=false; e.drop=true; } }
+  s.log.push(e); if(s.log.length>40) s.log=s.log.filter(x=>x.open).concat(s.log.filter(x=>!x.open).slice(-20));
+  save(k); return {k,before,e};
+}
+function undoResult(u){ if(u.before) ST[u.k]=u.before; else delete ST[u.k]; save(u.k); }
+function tagMiss(u,tag,kind){ u.e.tag=tag; if(kind) u.e.kind=kind; else delete u.e.kind; save(u.k); }
+const status=k=>{const s=ST[k];if(!s||!s.a)return 'new';return s.m?'mastered':'learning';};
+const weight=k=>{const s=ST[k];return s&&s.m?(W[s.how]||1):W.open;};
+const chipOf=k=>{const st=status(k),s=ST[k];
+  if(st==='new') return ['new','New'];
+  if(st==='learning') return ['learning','Learning'+(s.log.some(e=>e.drop)?' · dropped':'')];
+  return s.how==='clean'?['m-clean','Mastered']:s.how==='silly'?['m-silly','Mastered · silly '+W.silly+'×']:['m-concept','Mastered · concept '+W.concept+'×'];};
+/* ---------- history from earlier guides (build.py --history) ---------- */
+const HIST=(typeof HISTORY!=='undefined'&&Array.isArray(HISTORY))?HISTORY.filter(h=>h&&h.guide&&h.types):[];
+function priorOf(y){ const out=[]; (y.from||[]).forEach(ref=>{const i=ref.indexOf(':'),g=ref.slice(0,i),tkk=ref.slice(i+1);
+    HIST.forEach(h=>{if(h.guide.key!==g)return; const r=h.types[tkk]; if(!r||!r.a)return;
+      const how=r.m?(r.how||'clean'):'open'; out.push({guide:h.guide.title||g,how,w:W[how]||1});});});
+  return out; }
+const priorW=y=>Math.max(0,...priorOf(y).map(p=>p.w));
+const HOWTXT={clean:'clean',silly:'silly mistakes',concept:'concept error',open:'not mastered'};
+const priorTxt=y=>{const p=priorOf(y);return p.length?'Earlier: '+p.map(x=>esc(x.guide)+' — '+HOWTXT[x.how]).join('; '):'';};
+
+/* ---------- sync to the artifact database (owner-only "progress" collection; localStorage stays primary) ---------- */
+const capP=name=>(window.claude&&typeof window.claude.use==='function')?Promise.resolve().then(()=>window.claude.use(name)).catch(()=>null):Promise.resolve(null);
+let DB=null, SYNC='local'; const DQ={}, REMOTE=new Set();
+const docId=k=>k.replace(/[^A-Za-z0-9_.~:@+-]/g,'_');
+function pushDB(k){ if(!DB) return; if(DQ[k]){DQ[k].again=true;return;} DQ[k]={again:false};
+  const run=async()=>{ try{ const ref=DB.collection('progress').doc(docId(k)); if(ST[k]){await ref.set(Object.assign({k},clone(ST[k])));REMOTE.add(k);} else {await ref.delete();REMOTE.delete(k);} }
+    catch(e){ console.warn('sync failed',e&&e.code); if(e&&(e.code==='revoked'||e.code==='not_granted')){DB=null;SYNC='local';syncLine();} }
+    if(DQ[k].again){DQ[k].again=false;return run();} delete DQ[k]; };
+  run(); }
+async function startSync(){
+  const db=await capP('db'); if(!db) return;
+  SYNC='loading'; syncLine(); const timer=setTimeout(()=>{if(SYNC==='loading'){SYNC='slow';syncLine();}},10000);
+  try{
+    const snap=await db.collection('progress').get(); clearTimeout(timer);
+    let changed=false; const rt={};
+    snap.docs.forEach(d=>{const r=d.data(); if(!r||typeof r.k!=='string'||typeof r.t!=='number') return;
+      if(!(r.t>CUT())){ db.collection('progress').doc(d.id).delete().catch(()=>{}); return; }
+      REMOTE.add(r.k); rt[r.k]=r.t; const l=ST[r.k];
+      if(!l||r.t>l.t){ const c=clone(r); delete c.k; ST[r.k]=c; changed=true; } });
+    DB=db; SYNC='db';
+    if(changed){ store(KEY,ST); refreshProgress(); }
+    if(!snap.metadata||!snap.metadata.fromCache) Object.keys(ST).forEach(k=>{ if(!(k in rt)||ST[k].t>rt[k]) pushDB(k); });
+  }catch(e){ clearTimeout(timer); SYNC='local'; console.warn('db unavailable',e&&e.code); }
+  syncLine();
+}
+function syncLine(){ const el=$('#syncline'); if(!el) return;
+  el.textContent=SYNC==='db'?'Synced to your Claude account: same progress on every device, and Claude can read it to build your next guide.'
+    :SYNC==='loading'?'Connecting to your saved progress…':SYNC==='slow'?'Saved progress can’t be reached yet; this browser’s copy is shown.'
+    :'Saved in this browser only. Use Export to keep a copy.'; }
 
 /* ---------- answer checking ---------- */
 function parseNum(s){
@@ -407,37 +514,41 @@ function answerText(q){
 
 /* ---------- question UI ---------- */
 let UID=0;
-function mountQ(box,ref,mode,onDone){
-  let q; try{q=ref.y.gen();}catch(e){console.error(e);box.innerHTML='<p class="fb bad">Generator error: '+e.message+'</p>';return;}
+function mountQ(box,ref,mode,onDone,onGuess){
+  let q; try{q=ref.y.gen();}catch(e){console.error(e);box.innerHTML='<p class="fb bad">Generator error: '+esc(e.message)+'</p>';return;}
   const id='q'+(++UID); let done=false;
+  const DK=mode==='cold'?'Don’t know — skip':'Don’t know';
   let body=`<div class="qprompt">${q.q}</div>`;
   if(q.kind==='num'){
-    body+=`<form class="ansrow" autocomplete="off"><label class="vh" for="${id}">Your answer</label><input id="${id}" class="ans" inputmode="text" placeholder="Your answer" spellcheck="false"><span class="unit">${q.unit||''}</span><button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">Show solution</button></form><p class="fmt-hint">${C.numHint||'Scientific notation: type 6.0e14 or 6.0x10^14. Fractions like 4/3 work.'}</p>`;
+    body+=`<form class="ansrow" autocomplete="off"><label class="vh" for="${id}">Your answer</label><input id="${id}" class="ans" inputmode="text" placeholder="Your answer" spellcheck="false"><span class="unit">${q.unit||''}</span><button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">${DK}</button></form><p class="fmt-hint">${C.numHint||'Scientific notation: type 6.0e14 or 6.0x10^14. Fractions like 4/3 work.'}</p>`;
   } else if(q.kind==='text'&&q.code){
     const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-    body+=`<form class="codeform" autocomplete="off"><label class="vh" for="${id}">Your code</label><textarea id="${id}" class="ans code" rows="${q.rows||10}" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${q.placeholder||'Type your MATLAB code here'}">${esc(q.starter||'')}</textarea><div class="ansrow">${q.run?'<button class="btn run" type="button">Run</button>':''}<button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">Show solution</button></div></form><p class="fmt-hint">${q.fmt||(q.run?'Run shows the output and figure without grading. Check grades it. Ctrl+Enter = Check.':'Ctrl+Enter = Check.')}</p><div class="runout" aria-live="polite"></div>`;
+    body+=`<form class="codeform" autocomplete="off"><label class="vh" for="${id}">Your code</label><textarea id="${id}" class="ans code" rows="${q.rows||10}" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${q.placeholder||'Type your MATLAB code here'}">${esc(q.starter||'')}</textarea><div class="ansrow">${q.run?'<button class="btn run" type="button">Run</button>':''}<button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">${DK}</button></div></form><p class="fmt-hint">${q.fmt||(q.run?'Run shows the output and figure without grading. Check grades it. Ctrl+Enter = Check.':'Ctrl+Enter = Check.')}</p><div class="runout" aria-live="polite"></div>`;
   } else if(q.kind==='text'){
-    body+=`<form class="ansrow" autocomplete="off"><label class="vh" for="${id}">Your answer</label><input id="${id}" class="ans${q.wide?' wide':''}" placeholder="${q.placeholder||'Your answer'}" spellcheck="false" autocapitalize="off"><button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">Show solution</button></form>${q.fmt?`<p class="fmt-hint">${q.fmt}</p>`:''}`;
+    body+=`<form class="ansrow" autocomplete="off"><label class="vh" for="${id}">Your answer</label><input id="${id}" class="ans${q.wide?' wide':''}" placeholder="${q.placeholder||'Your answer'}" spellcheck="false" autocapitalize="off"><button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">${DK}</button></form>${q.fmt?`<p class="fmt-hint">${q.fmt}</p>`:''}`;
   } else if(q.kind==='mcq'){
-    body+=`<div class="choices">${q.choices.map((c,i)=>`<button type="button" class="choice" data-i="${i}"><span class="lt">${L[i]}</span><span class="ct">${c}</span></button>`).join('')}</div>`;
+    body+=`<div class="choices">${q.choices.map((c,i)=>`<button type="button" class="choice" data-i="${i}"><span class="lt">${L[i]}</span><span class="ct">${c}</span></button>`).join('')}</div><div class="ansrow" style="margin-top:8px"><button class="btn ghost reveal" type="button">${DK}</button></div>`;
   } else if(q.kind==='multi'){
-    body+=`<p class="multi-note">Select <b>all</b> that apply, then press Check. (Could be none.)</p><div class="choices">${q.choices.map((c,i)=>`<button type="button" class="choice" aria-pressed="false" data-i="${i}"><span class="lt">${L[i]}</span><span class="ct">${c}</span></button>`).join('')}</div><div class="ansrow" style="margin-top:8px"><button class="btn primary chk" type="button">Check</button><button class="btn ghost reveal" type="button">Show solution</button></div>`;
+    body+=`<p class="multi-note">Select <b>all</b> that apply, then press Check. (Could be none.)</p><div class="choices">${q.choices.map((c,i)=>`<button type="button" class="choice" aria-pressed="false" data-i="${i}"><span class="lt">${L[i]}</span><span class="ct">${c}</span></button>`).join('')}</div><div class="ansrow" style="margin-top:8px"><button class="btn primary chk" type="button">Check</button><button class="btn ghost reveal" type="button">${DK}</button></div>`;
   } else if(q.kind==='order'){
-    body+=`<p class="ord-dir">Click the items in order: <b>${q.dir}</b></p><div class="ord-pool">${q.items.map((c,i)=>`<button type="button" class="ord-item" data-i="${i}">${c}</button>`).join('')}</div><div class="ord-seq" aria-live="polite"><span class="ph">Your order appears here</span></div><div class="ansrow"><button class="btn primary chk" type="button" disabled>Check</button><button class="btn ghost undo" type="button">Undo</button><button class="btn ghost reveal" type="button">Show solution</button></div>`;
+    body+=`<p class="ord-dir">Click the items in order: <b>${q.dir}</b></p><div class="ord-pool">${q.items.map((c,i)=>`<button type="button" class="ord-item" data-i="${i}">${c}</button>`).join('')}</div><div class="ord-seq" aria-live="polite"><span class="ph">Your order appears here</span></div><div class="ansrow"><button class="btn primary chk" type="button" disabled>Check</button><button class="btn ghost undo" type="button">Undo</button><button class="btn ghost reveal" type="button">${DK}</button></div>`;
   }
   body+=`<div class="fb" hidden></div><div class="solwrap" hidden><div class="sol-h">Solution</div>${q.sol||''}</div><div class="qfoot"></div>`;
   box.innerHTML=body;
   const fb=box.querySelector('.fb'),sw=box.querySelector('.solwrap'),foot=box.querySelector('.qfoot');
   const lock=()=>$$('button,input',box).forEach(b=>{if(!b.closest('.qfoot'))b.disabled=true;});
-  const finish=(ok,msg)=>{
-    if(done) return; done=true; lock();
-    fb.hidden=false; fb.className='fb '+(ok?'ok':'bad'); fb.innerHTML=msg; sw.hidden=false;
-    if(mode==='practice'){ record(ref.k,ok); foot.innerHTML=`<button type="button" class="btn next">New question</button>`; foot.querySelector('.next').onclick=()=>mountQ(box,ref,mode,onDone); }
-    if(onDone) onDone(ok);
+  const finish=(ok,msg,ev)=>{
+    if(done) return; done=true; lock(); ev=ev||(ok?'right':'wrong');
+    const u=result(ref.k,ev,mode);
+    if(mode==='cold'&&ev==='dk'){ if(onDone) onDone(false,u,{skip:true}); return; }
+    fb.hidden=false; fb.className='fb '+(ok?'ok':'bad'); fb.innerHTML=msg+(u.e.drop?' <b>This type was mastered, so it drops back to Learning.</b>':''); sw.hidden=false;
+    postAnswer(box,ref,mode,u,ev,onGuess);
+    if(mode==='practice'){ foot.innerHTML=`<button type="button" class="btn next">New question</button>`; foot.querySelector('.next').onclick=()=>mountQ(box,ref,mode,onDone,onGuess); }
+    if(onDone) onDone(ok,u,{});
   };
-  const revealMsg=()=>`Answer: <b>${answerText(q)}</b>. Revealing counts as a miss, so this type will come back.`;
-  if(mode==='practice'){ foot.innerHTML=`<button type="button" class="btn ghost next">Skip — new question</button>`; foot.querySelector('.next').onclick=()=>mountQ(box,ref,mode,onDone); }
-  const rv=box.querySelector('.reveal'); if(rv) rv.onclick=()=>finish(false,revealMsg());
+  const revealMsg=()=>`Answer: <b>${answerText(q)}</b>. Counted as a concept gap (${W.concept}× in the mixed exam).`;
+  if(mode==='practice'){ foot.innerHTML=`<button type="button" class="btn ghost next">Skip — new question</button>`; foot.querySelector('.next').onclick=()=>mountQ(box,ref,mode,onDone,onGuess); }
+  const rv=box.querySelector('.reveal'); if(rv) rv.onclick=()=>finish(false,revealMsg(),'dk');
 
   if(q.kind==='num'){
     const form=box.querySelector('form'),inp=box.querySelector('input');
@@ -489,6 +600,28 @@ function mountQ(box,ref,mode,onDone){
     box.querySelector('.undo').onclick=()=>{if(done)return;seq.pop();draw();};
     chk.onclick=()=>{ if(done) return; const ok=seq.every((v,i)=>v===q.answer[i]);
       finish(ok, ok?`<b>Correct.</b> ${answerText(q)}`:`<b>Not quite.</b> Correct order (${q.dir}): <b>${answerText(q)}</b>.`);};
+  }
+}
+
+/* after an answer: "I guessed" on a right answer; silly/concept tag (+ kind) on a wrong one */
+function postAnswer(box,ref,mode,u,ev,onGuess){
+  const sw=box.querySelector('.solwrap'); const p=document.createElement('div'); p.className='post'; sw.before(p);
+  if(ev==='right'){
+    p.innerHTML=`<button type="button" class="btn sm guess">I guessed</button> <span class="note">Got lucky? Mark it so this type is not counted as mastered.</span>`;
+    p.querySelector('.guess').onclick=()=>{ undoResult(u); const u2=result(ref.k,'guess',mode);
+      const fb=box.querySelector('.fb'); fb.className='fb warn'; fb.innerHTML='<b>Counted as a guess.</b> This type stays in Learning and weighs '+W.concept+'× in the mixed exam. Read the solution, then try a fresh one.';
+      p.remove(); if(onGuess) onGuess(u2); };
+  } else if(ev==='wrong'){
+    p.innerHTML=`<p class="lbl">What went wrong?</p><div class="tagrow"><button type="button" class="btn sm" data-tag="silly" aria-pressed="false">Silly mistake (${W.silly}×)</button><button type="button" class="btn sm" data-tag="concept" aria-pressed="false">Concept error (${W.concept}×)</button></div>
+      <div class="kinds" hidden>${SILLY.map(x=>`<button type="button" class="btn sm ghost" data-kind="${esc(x)}" aria-pressed="false">${esc(x)}</button>`).join('')}</div>
+      <p class="note">Not tagged counts as a concept error. The tag sets how often this type comes back in the mixed exam.</p>`;
+    const kinds=p.querySelector('.kinds');
+    $$('[data-tag]',p).forEach(b=>b.onclick=()=>{ const tag=b.dataset.tag; $$('[data-tag]',p).forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+      kinds.hidden=tag!=='silly'; if(tag!=='silly') $$('[data-kind]',p).forEach(x=>x.setAttribute('aria-pressed','false'));
+      tagMiss(u,tag,tag==='silly'?u.e.kind:null); });
+    $$('[data-kind]',p).forEach(b=>b.onclick=()=>{ $$('[data-kind]',p).forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); tagMiss(u,'silly',b.dataset.kind); });
+  } else {
+    p.innerHTML=`<span class="note">${ev==='dk'?'Marked as a concept gap.':''} Read the solution, then get a fresh one right to master this type.</span>`;
   }
 }
 
@@ -546,8 +679,8 @@ function showTopic(c,i,silent){
       <div class="panefoot"><button type="button" class="btn ghost" data-go-tab="learn">← Back to Learn</button><button type="button" class="btn primary" data-go-tab="practice">Next: practise every type →</button></div>
     </div>
     <div class="pane" data-pane="practice">
-      <p class="muted" style="margin-top:0">Each type is mastered after ${NEED} correct answers in a row. A miss resets the streak.</p>
-      ${t.types.map((y,j)=>`<div class="qtype" id="qt-${base}-${y.id}"><div class="qt-h"><span class="qn">${j+1}</span><div class="qt-t"><b>${y.name}</b><span class="cue">${y.cue||''}</span></div><span class="chip" data-k="${c.id}.${t.id}.${y.id}"></span></div><div class="qbox"></div></div>`).join('')}
+      <p class="muted" style="margin-top:0">Get a type right <b>once</b> and it is mastered. If you miss first, tag the miss as a <b>silly mistake</b> (${W.silly}× in the mixed exam) or a <b>concept error</b> (${W.concept}×). <i>Don’t know</i> and <i>I guessed</i> count as concept errors. Anything you skip is always in the mixed exam.</p>
+      ${t.types.map((y,j)=>`<div class="qtype" id="qt-${base}-${y.id}"><div class="qt-h"><span class="qn">${j+1}</span><div class="qt-t"><b>${y.name}</b><span class="cue">${y.cue||''}</span>${priorTxt(y)?`<span class="prior">${priorTxt(y)}</span>`:''}</div><span class="chip" data-k="${c.id}.${t.id}.${y.id}"></span></div><div class="qbox"></div></div>`).join('')}
       <div class="panefoot"><button type="button" class="btn ghost" data-go-tab="examples">← Back to examples</button></div>
     </div>
   </article>
@@ -587,7 +720,8 @@ function scrollToEl(id,flash){
 function topicStats(c,t){const ks=t.types.map(y=>tk(c,t,y));return {m:ks.filter(k=>status(k)==='mastered').length,n:ks.length};}
 function chStats(c){let m=0,n=0;c.topics.forEach(t=>{const s=topicStats(c,t);m+=s.m;n+=s.n;});return {m,n};}
 function refreshProgress(){
-  $$('.chip[data-k]').forEach(el=>{const s=status(el.dataset.k),d=ST[el.dataset.k];el.className='chip '+s;el.textContent=STLABEL[s]+(d&&d.a?` · ${d.c}/${d.a}`:'');});
+  $$('.chip[data-k]').forEach(el=>{const [cls,txt]=chipOf(el.dataset.k);el.className='chip '+cls;el.textContent=txt;});
+  $$('[data-wsum]').forEach(el=>renderProfile(el));
   CHS.forEach(c=>{
     c.topics.forEach(t=>{const s=topicStats(c,t),key=c.id+'.'+t.id;
       $$(`[data-tp="${key}"]`).forEach(el=>{el.textContent=`${s.m}/${s.n}`;el.classList.toggle('done',s.m===s.n);});
@@ -607,44 +741,111 @@ function refreshProgress(){
 /* ---------- start view ---------- */
 function renderStart(){
   const method=C.method||[
-    '<b>Learn.</b> Read the topic\'s explanation. It starts from zero, so read it in order the first time.',
-    '<b>Worked examples.</b> There is one for every question type. Cover the steps, try it on paper, then reveal one step at a time.',
-    '<b>Practice.</b> Drill each type until it shows <i>Mastered</i> ('+NEED+' right in a row). New numbers every time.',
-    '<b>Mixed exam.</b> Questions from every type with the topic hidden, so you practise recognising which method to use.',
-    '<b>Re-drill what the exam flags,</b> then run it again with "weak spots first".'];
+    '<b>Cold test.</b> One question per type, no notes. Right first time = mastered, so you can skip that type\'s Learn page. <i>Don’t know — skip</i> moves on instantly.',
+    '<b>Learn and worked examples</b> for every type the cold test flagged. The explanations start from zero.',
+    '<b>Practice.</b> Right once = mastered. If you miss first, tag it a silly mistake or a concept error.',
+    '<b>Which method?</b> Quick rounds where you only name the method a problem needs.',
+    '<b>Mixed exam.</b> Weighted by your results: anything unpractised is always in, concept errors '+W.concept+'×, silly mistakes '+W.silly+'×, clean '+W.clean+'×. A miss drops a type back to Learning.'];
   $('#view-start').innerHTML=`<div class="hero"><div>
       <p class="eyebrow">${C.eyebrow||''}</p><h1>${C.headline||C.title}</h1><p class="lead">${C.lead||''}</p>
-      <p class="lbl" style="margin-top:18px">How to use it</p><ol class="method">${method.map(x=>`<li><span>${x}</span></li>`).join('')}</ol></div>
+      <p class="lbl" style="margin-top:18px">How to use it</p><ol class="method">${method.map(x=>`<li><span>${x}</span></li>`).join('')}</ol>
+      <div class="exbtns" style="margin-top:16px"><button type="button" class="btn primary" data-goview="cold">Start the cold test</button><button type="button" class="btn" data-goview="exam">Mixed exam</button></div></div>
     <div class="overall"><p class="lbl">Your progress</p><p id="overall"></p><span class="bar"><i id="overall-bar"></i></span>
-      <p class="muted" style="margin-top:12px;font-size:.88rem">${ALL.length} question types across ${CHS.length} chapter${CHS.length>1?'s':''}. Progress is saved in this browser only.</p>
-      <div style="margin-top:10px"><button type="button" class="btn ghost" id="reset">Reset progress</button>
-      <span id="reset-confirm" hidden>Clear all progress? <button type="button" class="btn" id="reset-yes">Yes, reset</button> <button type="button" class="btn ghost" id="reset-no">Cancel</button></span></div></div></div>
+      <div class="stats4" id="stats4"></div>
+      <p class="muted" style="font-size:.88rem;margin:0">${ALL.length} question types across ${CHS.length} chapter${CHS.length>1?'s':''}. Anything untouched for ${Math.round(WIPE_DAYS/30.4)} months is wiped automatically.</p>
+      <p class="syncline" id="syncline"></p>
+      <div class="iobox"><button type="button" class="btn sm" id="io-export">Export progress</button><label class="btn sm" style="display:inline-block">Import file<input type="file" id="io-file" accept=".json,application/json" class="vh"></label>
+        <button type="button" class="btn sm ghost" id="reset">Reset</button>
+        <span id="reset-confirm" hidden>Clear all progress here${SYNC==='db'?' and in your account':''}? <button type="button" class="btn sm" id="reset-yes">Yes, reset</button> <button type="button" class="btn sm ghost" id="reset-no">Cancel</button></span></div>
+      <details class="more" style="margin-top:8px"><summary>Paste a backup instead</summary><div class="iobox"><textarea id="io-paste" placeholder="Paste exported JSON here"></textarea><button type="button" class="btn sm" id="io-paste-go">Import pasted backup</button></div></details>
+      <p class="note" id="io-msg" aria-live="polite"></p></div></div>
+  <div class="panel" style="margin-bottom:28px" data-wsum></div>
   <p class="lbl">Coverage map</p><div class="covgrid">${CHS.map(c=>`<div class="cov" style="--accent:${cv(c)}"><div class="cov-h"><div class="tile sm"><span>${c.num}</span></div><div><b>${c.title}</b><span class="muted" data-chp="${c.id}"></span></div></div>
     <ul>${c.topics.map((t,i)=>`<li><button type="button" class="covlink" data-go="${c.id}" data-ti="${i}"><span class="sec">${t.sec||''}</span><span class="tt">${t.title}</span><span class="cbar"><i data-cov="${c.id}.${t.id}"></i></span><span class="ctn" data-covt="${c.id}.${t.id}"></span></button></li>`).join('')}</ul></div>`).join('')}</div>
   ${C.notes&&C.notes.length?`<div class="notes">${C.notes.map(n=>`<div class="panel"><p class="lbl">${n.title}</p>${n.html}</div>`).join('')}</div>`:''}`;
   $$('[data-go]').forEach(b=>b.onclick=()=>{const c=CHS.find(x=>x.id===b.dataset.go);go(c.id);showTopic(c,+b.dataset.ti);});
+  $$('[data-goview]').forEach(b=>b.onclick=()=>go(b.dataset.goview));
   const rb=$('#reset'),rc=$('#reset-confirm');
   rb.onclick=()=>{rc.hidden=false;rb.hidden=true;};
   $('#reset-no').onclick=()=>{rc.hidden=true;rb.hidden=false;};
-  $('#reset-yes').onclick=()=>{ST={};store(KEY,ST);refreshProgress();rc.hidden=true;rb.hidden=false;};
+  $('#reset-yes').onclick=()=>{const ks=new Set([...Object.keys(ST),...REMOTE]);ST={};store(KEY,ST);ks.forEach(k=>pushDB(k));refreshProgress();rc.hidden=true;rb.hidden=false;ioMsg('Progress cleared.');};
+  $('#io-export').onclick=doExport;
+  $('#io-file').onchange=e=>{const f=e.target.files&&e.target.files[0]; if(!f) return; f.text().then(doImport).catch(()=>ioMsg('Could not read that file.')); e.target.value='';};
+  $('#io-paste-go').onclick=()=>doImport($('#io-paste').value);
+  $('[data-wsum]').onclick=e=>{const b=e.target.closest('[data-drillk]'); if(b&&BYK[b.dataset.drillk]) drill(BYK[b.dataset.drillk]);};
+  syncLine();
+}
+const ioMsg=t=>{const el=$('#io-msg'); if(el) el.textContent=t;};
+function exportData(){ const types={};
+  Object.keys(ST).forEach(k=>{const x=BYK[k]; types[k]=Object.assign(clone(ST[k]),x?{name:plain(x.y.name),topic:plain(x.t.title),chapter:plain(x.c.title)}:{});});
+  return {format:'practice-progress',v:2,guide:{key:KEY,title:C.title,course:C.course||'',exported:new Date().toISOString()},types}; }
+const DLP=capP('downloads');
+async function doExport(){
+  const data=JSON.stringify(exportData(),null,1), fn=KEY+'-progress-'+new Date().toISOString().slice(0,10)+'.json';
+  const dl=await DLP;
+  if(dl){ try{ await dl.save({filename:fn,data}); ioMsg('Saved '+fn+'.'); }catch(e){ ioMsg('The download was cancelled or blocked.'); } return; }
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download=fn; document.body.appendChild(a); a.click(); a.remove(); ioMsg('Saved '+fn+'.'); }
+  catch(e){ ioMsg('Download blocked here. Copy this instead: '+data.slice(0,80)+'…'); }
+}
+function doImport(txt){
+  let d; try{ d=JSON.parse(txt); }catch(e){ ioMsg('That is not a valid backup (JSON could not be read).'); return; }
+  if(!d||d.format!=='practice-progress'||!d.types||typeof d.types!=='object'){ ioMsg('That file is not a progress backup from these pages.'); return; }
+  if(d.guide&&d.guide.key&&d.guide.key!==KEY){ ioMsg('That backup belongs to a different guide ('+plain(d.guide.title||d.guide.key)+').'); return; }
+  let n=0;
+  Object.keys(d.types).forEach(k=>{ const r=d.types[k]; if(!BYK[k]||!r||typeof r.t!=='number'||!(r.t>CUT())||!Array.isArray(r.log)) return;
+    if(ST[k]&&ST[k].t>=r.t) return; const c=clone(r); delete c.name; delete c.topic; delete c.chapter; c.v=2; ST[k]=c; n++; pushDB(k); });
+  store(KEY,ST); refreshProgress(); ioMsg(n?`Imported ${n} question type${n>1?'s':''} (newer than what was here).`:'Nothing to import: everything here is already as new or newer.');
+}
+/* strengths & weak spots panel */
+function renderProfile(el){
+  const by=s=>ALL.filter(x=>status(x.k)===s);
+  const m=by('mastered'), clean=m.filter(x=>ST[x.k].how==='clean'), silly=m.filter(x=>ST[x.k].how==='silly'), conc=m.filter(x=>ST[x.k].how==='concept');
+  const learning=by('learning'), fresh=by('new');
+  const s4=$('#stats4'); if(s4) s4.innerHTML=[[clean.length,'clean'],[silly.length,'silly '+W.silly+'×'],[conc.length,'concept '+W.concept+'×'],[learning.length,'learning'],[fresh.length,'not tried']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  const gaps=learning.concat(conc).sort((a,b)=>(ST[b.k].t||0)-(ST[a.k].t||0));
+  const li=x=>`<li><span>Ch ${x.c.num} · ${x.t.title} — <b>${x.y.name}</b>${status(x.k)==='learning'?' <span class="chip learning">Learning</span>':''}</span><button type="button" class="btn sm ghost" data-drillk="${x.k}">Drill</button></li>`;
+  const kinds={}, pk={};
+  Object.values(ST).forEach(r=>(r.log||[]).forEach(e=>{if(e.tag==='silly'){const k=e.kind||'Not specified';kinds[k]=(kinds[k]||0)+1;}}));
+  HIST.forEach(h=>Object.values(h.types).forEach(r=>(r&&r.log||[]).forEach(e=>{if(e&&e.tag==='silly'){const k=e.kind||'Not specified';pk[k]=(pk[k]||0)+1;}})));
+  const allk=[...new Set([...Object.keys(kinds),...Object.keys(pk)])].map(k=>[k,(kinds[k]||0)+(pk[k]||0),kinds[k]||0]).sort((a,b)=>b[1]-a[1]);
+  const mx=Math.max(1,...allk.map(x=>x[1]));
+  const conf={}; Object.keys(ST).forEach(k=>{const cf=ST[k].cf||{}; Object.keys(cf).forEach(o=>{if(BYK[k]&&BYK[o]){const key=[k,o].sort().join('|');conf[key]=(conf[key]||0)+cf[o];}});});
+  const confl=Object.entries(conf).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const priorWeak=fresh.filter(x=>priorW(x.y)>=W.concept);
+  el.innerHTML=`<p class="lbl">Your strengths and weak spots</p>
+   <div class="notes" style="margin-top:0">
+    <div><h3 class="lbl" style="color:var(--ink)">Concept gaps (${gaps.length})</h3>${gaps.length?`<ul class="wlist">${gaps.slice(0,14).map(li).join('')}</ul>${gaps.length>14?`<p class="note">+${gaps.length-14} more</p>`:''}`:'<p class="note">None yet. Concept errors, don’t-knows and guesses show up here.</p>'}
+      ${silly.length?`<h3 class="lbl" style="color:var(--ink)">Mastered with silly mistakes (${silly.length})</h3><ul class="wlist">${silly.slice(0,8).map(li).join('')}</ul>`:''}</div>
+    <div><h3 class="lbl" style="color:var(--ink)">Your silly mistakes by kind</h3>${allk.length?`<div class="kbars">${allk.map(([k,n,here])=>`<div class="kbar"><span>${esc(k)}</span><span class="bar"><i style="width:${100*n/mx}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>${HIST.length?'<p class="note">Includes earlier guides. Check for these on the real exam.</p>':'<p class="note">Check for these on the real exam.</p>'}`:'<p class="note">Tag a miss as a silly mistake and pick its kind to see your pattern here.</p>'}
+      ${confl.length?`<h3 class="lbl" style="color:var(--ink)">Often confused (Which method?)</h3><ul class="wlist">${confl.map(([p,n])=>{const [a,b]=p.split('|');return `<li><span>${BYK[a].y.name} ↔ ${BYK[b].y.name}</span><span class="n note">${n}×</span></li>`;}).join('')}</ul>`:''}
+      ${HIST.length?`<h3 class="lbl" style="color:var(--ink)">From your earlier guides</h3><p class="note" style="margin:0 0 .4em">Built with your results from ${HIST.map(h=>esc(h.guide.title||h.guide.key)+(h.guide.exported?' ('+esc(String(h.guide.exported).slice(0,10))+')':'')).join(', ')}. The cold test here overrides them.</p>${priorWeak.length?`<ul class="wlist">${priorWeak.slice(0,10).map(li).join('')}</ul>`:''}`:''}</div>
+   </div>`;
 }
 function renderRef(){
   $('#view-ref').innerHTML=`<p class="eyebrow">Reference</p><h1>${C.refTitle||'Reference sheet'}</h1>${C.refIntro?`<p class="lead" style="max-width:62ch;margin-top:.5em">${C.refIntro}</p>`:''}
   ${(C.reference||[]).map(s=>{const c=CHS.find(x=>x.id===s.chapter);return `<section class="rsec"${c?` style="--accent:${cv(c)}"`:''}><h2>${c?`<span class="tile sm"><span>${c.num}</span></span>`:''}${s.title}</h2><div class="rbody">${s.html}</div></section>`;}).join('')}`;
 }
 
+/* ---------- shared bits for the run views ---------- */
+const chBoxes=(pfx)=>`<fieldset><legend class="lbl">Chapters</legend>${CHS.map(c=>`<label class="chk"><input type="checkbox" data-${pfx}ch="${c.id}" checked> ${c.num} · ${c.short||c.title}</label>`).join('')}</fieldset>`;
+const pickedChs=pfx=>CHS.filter(c=>{const i=$(`[data-${pfx}ch="${c.id}"]`);return i&&i.checked;});
+/* weighted sample without replacement (Efraimidis–Spirakis) */
+const wsample=(items,m,wf)=>items.map(x=>({x,key:Math.pow(Math.random(),1/Math.max(1e-6,wf(x)))})).sort((a,b)=>b.key-a.key).slice(0,m).map(o=>o.x);
+const tagHTML=ref=>`Ch ${ref.c.num} · ${ref.t.title} · ${ref.y.name}`;
+
 /* ---------- mixed exam ---------- */
 let EX=null;
 function renderExam(){
   $('#view-exam').innerHTML=`<p class="eyebrow">Interleaved practice</p><h1>Mixed exam</h1>
-  <p class="lead" style="max-width:62ch;margin-top:.5em">Questions are drawn at random from every type in the chapters you choose. The topic label stays hidden until you answer, so you have to decide which method applies.</p>
+  <p class="lead" style="max-width:64ch;margin-top:.5em">Questions from every chapter you pick, with the topic hidden until you answer. <b>Weighted</b> mode follows your results: every type you have not mastered (skipped, never tried, or missed) is always included, then the rest is drawn with concept errors ${W.concept}×, silly mistakes ${W.silly}× and clean ${W.clean}× as likely.</p>
   <div class="setup" id="ex-setup">
-    <fieldset><legend class="lbl">Chapters</legend>${CHS.map(c=>`<label class="chk"><input type="checkbox" data-exch="${c.id}" checked> ${c.num} · ${c.short||c.title}</label>`).join('')}</fieldset>
+    ${chBoxes('ex')}
     <fieldset>
-      <label class="chk">Questions <select id="ex-n"><option>10</option><option selected>20</option><option>30</option><option>50</option></select></label>
-      <label class="chk">Mix <select id="ex-mode"><option value="all">Everything, random</option><option value="weak">Weak spots first</option></select></label>
+      <label class="chk">Questions <select id="ex-n"><option value="auto" selected>Auto (every flagged type + extras)</option><option>10</option><option>20</option><option>30</option><option>50</option></select></label>
+      <label class="chk">Mix <select id="ex-mode"><option value="w" selected>Weighted by your results</option><option value="all">Everything equal, random</option></select></label>
       <label class="chk"><input type="checkbox" id="ex-hide" checked> Hide topic until answered</label>
     </fieldset>
+    <p class="note" id="ex-info" style="margin:0"></p>
     <div class="exbtns"><button type="button" class="btn primary" id="ex-start">Start exam</button><span id="ex-msg" class="muted"></span></div>
   </div>
   <div id="ex-run" hidden>
@@ -655,16 +856,27 @@ function renderExam(){
     <div class="exbtns" style="margin-top:14px"><button type="button" class="btn primary" id="ex-next" hidden>Next question</button></div>
   </div>
   <div id="ex-results" hidden></div>`;
+  const info=()=>{const chs=pickedChs('ex'),pool=ALL.filter(x=>chs.includes(x.c)&&!x.y.noExam),f=pool.filter(x=>status(x.k)!=='mastered').length;
+    $('#ex-info').textContent=`${pool.length} types in range · ${f} not mastered yet (always included in weighted mode) · ${pool.length-f} mastered.`;};
+  $$('#ex-setup input,#ex-setup select').forEach(i=>i.addEventListener('change',info)); EXINFO=info; info();
   $('#ex-start').onclick=startExam; $('#ex-next').onclick=examNext;
   $('#ex-quit').onclick=()=>{ if(EX&&EX.res.length) examEnd(); else {$('#ex-run').hidden=true;$('#ex-setup').hidden=false;} };
 }
+let EXINFO=()=>{};
 function startExam(){
-  const chs=CHS.filter(c=>$(`[data-exch="${c.id}"]`).checked); if(!chs.length){$('#ex-msg').textContent='Pick at least one chapter.';return;} $('#ex-msg').textContent='';
-  const n=+$('#ex-n').value,weak=$('#ex-mode').value==='weak';
+  const chs=pickedChs('ex'); if(!chs.length){$('#ex-msg').textContent='Pick at least one chapter.';return;} $('#ex-msg').textContent='';
+  const weighted=$('#ex-mode').value==='w', nv=$('#ex-n').value;
   const pool=ALL.filter(x=>chs.includes(x.c)&&!x.y.noExam);
-  let list=weak?shuffle(pool.filter(x=>status(x.k)!=='mastered')).concat(shuffle(pool.filter(x=>status(x.k)==='mastered'))):shuffle(pool);
-  while(list.length<n) list=list.concat(shuffle(pool));
-  list=list.slice(0,n); if(!weak) list=shuffle(list);
+  const forced=pool.filter(x=>status(x.k)!=='mastered'), rest=pool.filter(x=>status(x.k)==='mastered');
+  const n=nv==='auto'?(weighted?forced.length+Math.min(rest.length,Math.max(5,Math.round(rest.length*0.3))):Math.min(20,pool.length)):+nv;
+  let list;
+  if(weighted){
+    const rank=x=>(status(x.k)==='learning'?2:0)+(priorW(x.y)>=W.concept?1:0)+Math.random()*0.5;
+    list=forced.slice().sort((a,b)=>rank(b)-rank(a)).slice(0,n);
+    while(list.length<n){ const src=rest.length?rest:pool; list=list.concat(wsample(src,Math.min(n-list.length,src.length),x=>weight(x.k))); }
+    list=shuffle(list);
+  } else { list=shuffle(pool); while(list.length<n) list=list.concat(shuffle(pool)); list=list.slice(0,n); }
+  if(!list.length){$('#ex-msg').textContent='No question types in those chapters.';return;}
   EX={list,i:0,score:0,res:[],hide:$('#ex-hide').checked};
   $('#ex-setup').hidden=true;$('#ex-results').hidden=true;$('#ex-run').hidden=false;
   examQ();
@@ -674,14 +886,14 @@ function examQ(){
   $('#ex-count').textContent=`Question ${EX.i+1} of ${EX.list.length}`;
   $('#ex-score').textContent=`Score ${EX.score}/${EX.i}`;
   $('#ex-pbar').style.width=(100*EX.i/EX.list.length)+'%';
-  const tag=$('#ex-tag'); tag.innerHTML=`Ch ${ref.c.num} · ${ref.t.title} · ${ref.y.name}`; tag.hidden=EX.hide;
+  const tag=$('#ex-tag'); tag.innerHTML=tagHTML(ref); tag.hidden=EX.hide;
   $('#ex-run').style.setProperty('--accent',cv(ref.c));
   $('#ex-next').hidden=true;
-  mountQ($('#ex-box'),ref,'exam',ok=>{
-    record(ref.k,ok); EX.res.push({ref,ok}); if(ok) EX.score++;
+  mountQ($('#ex-box'),ref,'exam',(ok,u)=>{
+    const r={ref,ok,u}; EX.res.push(r); if(ok) EX.score++;
     $('#ex-score').textContent=`Score ${EX.score}/${EX.i+1}`; tag.hidden=false;
     const nb=$('#ex-next'); nb.hidden=false; nb.textContent=EX.i+1<EX.list.length?'Next question':'See results'; nb.focus({preventScroll:true});
-  });
+  },u2=>{ const r=EX.res[EX.res.length-1]; if(r&&r.ok){r.ok=false;r.u=u2;EX.score--;$('#ex-score').textContent=`Score ${EX.score}/${EX.i+1}`;} });
   window.scrollTo({top:0});
 }
 function examNext(){EX.i++; if(EX.i<EX.list.length) examQ(); else examEnd();}
@@ -689,21 +901,137 @@ function examEnd(){
   $('#ex-run').hidden=true;$('#ex-results').hidden=false;
   const tot=EX.res.length||1, pct=Math.round(100*EX.score/tot);
   const byCh=CHS.map(c=>{const r=EX.res.filter(x=>x.ref.c===c);return r.length?`<div class="rch" style="--accent:${cv(c)}"><span class="tile sm"><span>${c.num}</span></span><b>${r.filter(x=>x.ok).length}/${r.length}</b> ${c.short||''}</div>`:'';}).join('');
-  const miss=[];EX.res.filter(x=>!x.ok).forEach(x=>{if(!miss.includes(x.ref))miss.push(x.ref);});
-  $('#ex-results').innerHTML=`<div class="res-h"><span class="pct">${pct}%</span><div><b>${EX.score} of ${EX.res.length} correct</b><p class="muted">${pct>=85?'Strong. Run another set to confirm it holds with new questions.':pct>=65?'Close. Re-drill the types below, then run another set.':'Go back to the types below: re-read Learn, redo the worked example, then drill until Mastered.'}</p></div></div>
+  const miss=[];EX.res.filter(x=>!x.ok).forEach(x=>{if(!miss.some(m=>m.ref===x.ref))miss.push(x);});
+  const why=x=>{const e=x.u&&x.u.e; if(!e) return ''; const t=e.ev==='dk'?'don’t know':e.ev==='guess'?'guessed':e.tag==='silly'?'silly'+(e.kind?': '+esc(e.kind):''):e.tag==='concept'?'concept error':'untagged = concept';
+    return ` <span class="note">(${t}${e.drop?', dropped from mastered':''})</span>`;};
+  const drops=miss.filter(x=>x.u&&x.u.e&&x.u.e.drop).length;
+  $('#ex-results').innerHTML=`<div class="res-h"><span class="pct">${pct}%</span><div><b>${EX.score} of ${EX.res.length} correct</b><p class="muted">${pct>=85?'Strong. Run another set to confirm it holds with new questions.':pct>=65?'Close. Re-drill the types below, then run another set.':'Go back to the types below: re-read Learn, redo the worked example, then get a fresh one right.'}${drops?` ${drops} mastered type${drops>1?'s':''} dropped back to Learning and will be forced into your next weighted exam.`:''}</p></div></div>
   <div class="rchs">${byCh}</div>
-  ${miss.length?`<h3 class="lbl">Missed question types</h3><ul class="misslist">${miss.map((r,i)=>`<li><span>Ch ${r.c.num} · ${r.t.title} — <b>${r.y.name}</b></span><button type="button" class="btn" data-drill="${i}">Drill this</button></li>`).join('')}</ul>`:'<p>No misses.</p>'}
+  ${miss.length?`<h3 class="lbl">Missed question types</h3><ul class="misslist">${miss.map((r,i)=>`<li><span>Ch ${r.ref.c.num} · ${r.ref.t.title} — <b>${r.ref.y.name}</b>${why(r)}</span><button type="button" class="btn" data-drill="${i}">Drill this</button></li>`).join('')}</ul>`:'<p>No misses.</p>'}
   <div class="exbtns"><button type="button" class="btn primary" id="ex-again">New exam</button></div>`;
-  $$('[data-drill]').forEach(b=>b.onclick=()=>drill(miss[+b.dataset.drill]));
-  $('#ex-again').onclick=()=>{$('#ex-results').hidden=true;$('#ex-setup').hidden=false;};
+  $$('[data-drill]').forEach(b=>b.onclick=()=>drill(miss[+b.dataset.drill].ref));
+  $('#ex-again').onclick=()=>{$('#ex-results').hidden=true;$('#ex-setup').hidden=false;EXINFO();};
 }
 function drill(ref){
   go(ref.c.id); showTopic(ref.c,ref.c.topics.indexOf(ref.t)); setTab(ref.c,ref.t,'practice');
   scrollToEl(`qt-${ref.c.id}-${ref.t.id}-${ref.y.id}`,true);
 }
 
+/* ---------- cold test: one question per type, no notes ---------- */
+let CT=null;
+function renderCold(){
+  $('#view-cold').innerHTML=`<p class="eyebrow">Step 1 · Diagnose</p><h1>Cold test</h1>
+  <div class="cold-intro"><p class="lead" style="margin-top:.5em">One question for every type, with no notes and the topic hidden. A right answer masters that type straight away, so you can skip its Learn page. Wrong answers get tagged silly or concept. If you have no idea how to start, press <b>Don’t know — skip</b>: it moves straight on and marks the type for study.</p>
+  <p class="muted">You can stop any time; the next run picks up the types you have not tried yet.</p></div>
+  <div class="setup" id="ct-setup">
+    ${chBoxes('ct')}
+    <fieldset><label class="chk"><input type="checkbox" id="ct-skip" checked> Only types I have not tried yet</label></fieldset>
+    <p class="note" id="ct-info" style="margin:0"></p>
+    <div class="exbtns"><button type="button" class="btn primary" id="ct-start">Start cold test</button><span id="ct-msg" class="muted"></span></div>
+  </div>
+  <div id="ct-run" hidden>
+    <div class="exhead"><span id="ct-count"></span><span id="ct-score"></span><button type="button" class="btn ghost" id="ct-quit">Stop here</button></div>
+    <span class="bar"><i id="ct-pbar"></i></span>
+    <div style="margin-top:14px;min-height:1px"><span id="ct-tag" class="runtag" hidden></span></div>
+    <div id="ct-box" class="exbox" style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px"></div>
+    <div class="exbtns" style="margin-top:14px"><button type="button" class="btn primary" id="ct-next" hidden>Next question</button></div>
+  </div>
+  <div id="ct-results" hidden></div>`;
+  const list=()=>{const chs=pickedChs('ct'),only=$('#ct-skip').checked;
+    return chs.flatMap(c=>shuffle(ALL.filter(x=>x.c===c&&!x.y.noExam&&(!only||status(x.k)==='new'))));};
+  const info=()=>{const l=list();$('#ct-info').textContent=l.length?`${l.length} question${l.length>1?'s':''}, one per type, chapter by chapter.`:'Nothing left: every type in these chapters has been tried. Untick the box to redo them.';};
+  $$('#ct-setup input').forEach(i=>i.addEventListener('change',info)); CTINFO=info; info();
+  $('#ct-start').onclick=()=>{const l=list(); if(!l.length){$('#ct-msg').textContent='Nothing to test.';return;} $('#ct-msg').textContent='';
+    CT={list:l,i:0,res:[]}; $('#ct-setup').hidden=true;$('#ct-results').hidden=true;$('#ct-run').hidden=false; coldQ();};
+  $('#ct-next').onclick=coldNext;
+  $('#ct-quit').onclick=()=>{ if(CT&&CT.res.length) coldEnd(); else {$('#ct-run').hidden=true;$('#ct-setup').hidden=false;} };
+}
+let CTINFO=()=>{};
+function coldQ(){
+  const ref=CT.list[CT.i], right=CT.res.filter(r=>r.ok).length;
+  $('#ct-count').textContent=`Question ${CT.i+1} of ${CT.list.length} · Ch ${ref.c.num}`;
+  $('#ct-score').textContent=`${right} mastered so far`;
+  $('#ct-pbar').style.width=(100*CT.i/CT.list.length)+'%';
+  const tag=$('#ct-tag'); tag.innerHTML=tagHTML(ref); tag.hidden=true;
+  $('#ct-run').style.setProperty('--accent',cv(ref.c)); $('#ct-next').hidden=true;
+  mountQ($('#ct-box'),ref,'cold',(ok,u,info)=>{
+    CT.res.push({ref,ok,u});
+    if(info&&info.skip){ coldNext(); return; }
+    tag.hidden=false;
+    const nb=$('#ct-next'); nb.hidden=false; nb.textContent=CT.i+1<CT.list.length?'Next question':'See results'; nb.focus({preventScroll:true});
+  },u2=>{const r=CT.res[CT.res.length-1]; if(r){r.ok=false;r.u=u2;}});
+  window.scrollTo({top:0});
+}
+function coldNext(){CT.i++; if(CT.i<CT.list.length) coldQ(); else coldEnd();}
+function coldEnd(){
+  $('#ct-run').hidden=true; const box=$('#ct-results'); box.hidden=false;
+  const ok=CT.res.filter(r=>r.ok), bad=CT.res.filter(r=>!r.ok);
+  const topics=[]; bad.forEach(r=>{let g=topics.find(x=>x.t===r.ref.t); if(!g){g={c:r.ref.c,t:r.ref.t,items:[]};topics.push(g);} g.items.push(r);});
+  const lab=r=>{const e=r.u&&r.u.e;return !e?'':e.ev==='dk'?'don’t know':e.ev==='guess'?'guessed':e.tag==='silly'?'silly':'concept';};
+  box.innerHTML=`<div class="res-h"><span class="pct">${ok.length}/${CT.res.length}</span><div><b>${ok.length} type${ok.length===1?'':'s'} mastered on sight</b><p class="muted">${bad.length?`${bad.length} to study. Work through the topics below: Learn → worked example → get one right.`:'Nothing to study from this run.'}</p></div></div>
+   ${topics.length?`<h3 class="lbl">Study these topics</h3><ul class="misslist">${topics.map((g,i)=>`<li><span><b>Ch ${g.c.num} · ${g.t.title}</b><br><span class="note">${g.items.map(r=>`${r.ref.y.name} (${lab(r)})`).join(' · ')}</span></span><button type="button" class="btn" data-study="${i}">Study</button></li>`).join('')}</ul>`:''}
+   <div class="exbtns"><button type="button" class="btn primary" id="ct-again">Back to cold test setup</button></div>`;
+  $$('[data-study]',box).forEach(b=>b.onclick=()=>{const g=topics[+b.dataset.study]; go(g.c.id); showTopic(g.c,g.c.topics.indexOf(g.t)); setTab(g.c,g.t,'learn');});
+  $('#ct-again').onclick=()=>{box.hidden=true;$('#ct-setup').hidden=false;CTINFO();};
+}
+
+/* ---------- which method? (recognition only) ---------- */
+let MD=null;
+function renderMethod(){
+  $('#view-method').innerHTML=`<p class="eyebrow">Recognition drill</p><h1>Which method?</h1>
+  <p class="lead" style="max-width:62ch;margin-top:.5em">You see a problem and only pick which method it needs. Don’t solve it. On the exam, spotting the method is often the hard part.</p>
+  <div class="setup" id="md-setup">${chBoxes('md')}
+    <fieldset><label class="chk">Questions <select id="md-n"><option>10</option><option selected>20</option><option>40</option></select></label></fieldset>
+    <div class="exbtns"><button type="button" class="btn primary" id="md-start">Start</button><span id="md-msg" class="muted"></span></div></div>
+  <div id="md-run" hidden>
+    <div class="exhead"><span id="md-count"></span><span id="md-score"></span><button type="button" class="btn ghost" id="md-quit">End</button></div>
+    <span class="bar"><i id="md-pbar"></i></span>
+    <div id="md-box" style="margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px"></div>
+    <div class="exbtns" style="margin-top:14px"><button type="button" class="btn primary" id="md-next" hidden>Next</button></div></div>
+  <div id="md-results" hidden></div>`;
+  $('#md-start').onclick=()=>{const chs=pickedChs('md'),pool=ALL.filter(x=>chs.includes(x.c)&&!x.y.noExam&&!x.y.noMethod&&!/concept/i.test(plain(x.y.name)));
+    if(pool.length<4){$('#md-msg').textContent='Pick chapters with at least 4 question types.';return;} $('#md-msg').textContent='';
+    const n=+$('#md-n').value; let l=shuffle(pool); while(l.length<n) l=l.concat(shuffle(pool));
+    MD={list:l.slice(0,n),pool,i:0,score:0,miss:[]}; $('#md-setup').hidden=true;$('#md-results').hidden=true;$('#md-run').hidden=false; methodQ();};
+  $('#md-next').onclick=()=>{MD.i++; if(MD.i<MD.list.length) methodQ(); else methodEnd();};
+  $('#md-quit').onclick=()=>{ if(MD&&MD.i) methodEnd(); else {$('#md-run').hidden=true;$('#md-setup').hidden=false;} };
+}
+const mlabel=x=>`${x.t.title} — ${x.y.name}`;
+function methodQ(){
+  const ref=MD.list[MD.i]; let q; try{q=ref.y.gen();}catch(e){MD.i++; return MD.i<MD.list.length?methodQ():methodEnd();}
+  $('#md-count').textContent=`Question ${MD.i+1} of ${MD.list.length}`; $('#md-score').textContent=`Score ${MD.score}/${MD.i}`;
+  $('#md-pbar').style.width=(100*MD.i/MD.list.length)+'%'; $('#md-next').hidden=true; $('#md-run').style.setProperty('--accent',cv(ref.c));
+  const seen=new Set([plain(mlabel(ref))]), others=[];
+  /* distractors: at most one sibling type from the same topic, the rest from different topics (same chapter first) */
+  const cand=shuffle(MD.pool.filter(x=>x!==ref)), usedT=new Set([ref.t]);
+  const sib=cand.filter(x=>x.t===ref.t).slice(0,1), near=cand.filter(x=>x.c===ref.c&&x.t!==ref.t), far=cand.filter(x=>x.c!==ref.c);
+  [...sib,...near.slice(0,2),...far,...near.slice(2)].forEach(x=>{if(others.length>=3||seen.has(plain(mlabel(x))))return; if(x.t!==ref.t&&usedT.has(x.t))return; if(x.t!==ref.t)usedT.add(x.t); seen.add(plain(mlabel(x)));others.push(x);});
+  if(others.length<3) cand.forEach(x=>{if(others.length<3&&!seen.has(plain(mlabel(x)))){seen.add(plain(mlabel(x)));others.push(x);}});
+  const opts=shuffle([ref,...others]);
+  let qq=q.q; if(q.kind==='mcq'||q.kind==='multi') qq+=`<ol class="choices-static" type="A">${q.choices.map(c=>`<li>${c}</li>`).join('')}</ol>`;
+  const box=$('#md-box');
+  box.innerHTML=`<div class="qprompt">${qq}</div><p class="lbl">Which method does this need?</p><div class="mopts">${opts.map((x,i)=>`<button type="button" class="choice" data-i="${i}"><span class="lt">${L[i]}</span><span class="ct">${mlabel(x)}</span></button>`).join('')}</div><div class="fb" hidden></div>`;
+  $$('.choice',box).forEach(b=>b.onclick=()=>{ if(box.dataset.done) return; box.dataset.done='1';
+    const pickd=opts[+b.dataset.i], ok=pickd===ref; $$('.choice',box).forEach(x=>{x.disabled=true; if(opts[+x.dataset.i]===ref) x.classList.add('right');}); if(!ok) b.classList.add('wrong');
+    const s=rec(ref.k); s.t=Date.now(); s.mt=s.mt||[0,0]; s.mt[0]++; if(ok){s.mt[1]++;MD.score++;} else { s.cf=s.cf||{}; s.cf[pickd.k]=(s.cf[pickd.k]||0)+1; MD.miss.push(ref); }
+    save(ref.k);
+    const fb=box.querySelector('.fb'); fb.hidden=false; fb.className='fb '+(ok?'ok':'bad');
+    fb.innerHTML=(ok?'<b>Right.</b> ':`<b>No:</b> it is <b>${mlabel(ref)}</b>. `)+(ref.y.cue?`How to spot it: ${ref.y.cue}`:'');
+    $('#md-score').textContent=`Score ${MD.score}/${MD.i+1}`; const nb=$('#md-next'); nb.hidden=false; nb.textContent=MD.i+1<MD.list.length?'Next':'See results'; nb.focus({preventScroll:true}); });
+  delete box.dataset.done; window.scrollTo({top:0});
+}
+function methodEnd(){
+  $('#md-run').hidden=true; const box=$('#md-results'); box.hidden=false; const n=Math.max(1,Math.min(MD.i+1,MD.list.length));
+  const miss=[...new Set(MD.miss)];
+  box.innerHTML=`<div class="res-h"><span class="pct">${Math.round(100*MD.score/n)}%</span><div><b>${MD.score} of ${n} methods spotted</b><p class="muted">Recognition only. It does not change mastery, but your mix-ups show on the Start page.</p></div></div>
+  ${miss.length?`<h3 class="lbl">Re-read the cue for these</h3><ul class="misslist">${miss.map((r,i)=>`<li><span>${mlabel(r)}<br><span class="note">${r.y.cue||''}</span></span><button type="button" class="btn" data-mdr="${i}">Worked example</button></li>`).join('')}</ul>`:''}
+  <div class="exbtns"><button type="button" class="btn primary" id="md-again">Another round</button></div>`;
+  $$('[data-mdr]',box).forEach(b=>b.onclick=()=>{const r=miss[+b.dataset.mdr]; go(r.c.id); showTopic(r.c,r.c.topics.indexOf(r.t)); setTab(r.c,r.t,'examples'); scrollToEl(`ex-${r.c.id}-${r.t.id}-${r.y.id}`,true);});
+  $('#md-again').onclick=()=>{box.hidden=true;$('#md-setup').hidden=false;};
+}
+
 /* ---------- routing ---------- */
-const VIEWS=['start',...CHS.map(c=>c.id),'exam','ref'];
+const VIEWS=['start','cold',...CHS.map(c=>c.id),'method','exam','ref'];
 function show(v){
   if(!VIEWS.includes(v)) v='start';
   VIEWS.forEach(x=>{document.getElementById('view-'+x).hidden=x!==v;});
@@ -715,14 +1043,15 @@ window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
 /* ---------- boot ---------- */
 $('#brand').textContent=C.brand||C.title;
-$('#tabs').innerHTML=`<a class="tab plain" href="#start" data-view="start">Start</a>`+
+$('#tabs').innerHTML=`<a class="tab plain" href="#start" data-view="start">Start</a><a class="tab plain" href="#cold" data-view="cold">Cold test</a>`+
   CHS.map(c=>`<a class="tab" href="#${c.id}" data-view="${c.id}" style="--tc:${cv(c)}"><span class="tn">${c.num}</span><span class="tl">${c.short||c.title}</span><span class="tp" data-tabp="${c.id}"></span></a>`).join('')+
-  `<a class="tab plain" href="#exam" data-view="exam">Mixed exam</a>`+((C.reference&&C.reference.length)?`<a class="tab plain" href="#ref" data-view="ref">${C.refTab||'Reference'}</a>`:'');
+  `<a class="tab plain" href="#method" data-view="method">Which method?</a><a class="tab plain" href="#exam" data-view="exam">Mixed exam</a>`+((C.reference&&C.reference.length)?`<a class="tab plain" href="#ref" data-view="ref">${C.refTab||'Reference'}</a>`:'');
 CHS.forEach(renderChapter);
-renderStart(); renderExam(); renderRef();
+renderStart(); renderCold(); renderMethod(); renderExam(); renderRef();
 $$('.tab,#brand').forEach(t=>t.onclick=e=>{e.preventDefault();go(t.dataset.view);});
 refreshProgress();
 show(location.hash.slice(1)||'start');
+startSync();
 /* self-test hook: window.__selftest() runs every generator N times and reports failures */
 window.__selftest=(n=25)=>{const bad=[];ALL.forEach(x=>{for(let i=0;i<n;i++){try{const q=x.y.gen();
   if(!q||!q.q) throw new Error('no prompt');

@@ -24,7 +24,10 @@ const COURSE = {
   eyebrow: 'Exam prep',
   headline: 'Every concept, every question type',
   lead: 'One-paragraph description of what this page covers and where the content came from.',
-  masteryStreak: 2,                     // correct-in-a-row to count as mastered
+  course: 'SUBJ 101',                   // course code, stored in progress exports
+  // Right once = mastered. Misses are tagged silly/concept; these set the weighted-exam weights:
+  // examWeights: {clean: 1, silly: 1.5, concept: 3, open: 3},
+  // wipeDays: 183,                     // progress untouched this long is deleted automatically
   defaultTol: 0.02,                     // relative tolerance for num()
   // hint(q, v): optional subject-specific feedback for a wrong numeric answer (return '' for none)
   hint: (q, v) => '',
@@ -58,6 +61,7 @@ COURSE.chapters.push({
       types: [
         {
           id: 'calc', name: 'Calculate speed', cue: 'Distance and time given.',
+          // from: ['old-guide-key:ch1.speed.calc'],   // same type in an earlier guide (needs build.py --history)
           // example is optional: without it, the engine generates one from gen()
           example: {src: 'Lecture example 1.1', q: 'A car travels 120 km in 1.5 h. Find its speed.',
                     steps: ['v = d/t', 'v = 120 km / 1.5 h'], answer: '80 km/h'},
