@@ -20,7 +20,7 @@ const vm = require('vm');
 vm.createContext(sandbox);
 vm.runInContext(scripts[0] + '\n' + scripts[1] + '\n;this.COURSE=COURSE;this.norm=norm;', sandbox);
 const C = sandbox.COURSE;
-const strip = s => String(s).replace(/<[^>]+>/g, '');
+const strip = s => String(s).replace(/<\/?[a-zA-Z][^>]*>/g, '');
 let types = 0; const bad = [];
 for (const c of C.chapters) for (const t of c.topics) for (const y of t.types) {
   types++;

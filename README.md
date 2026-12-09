@@ -28,13 +28,14 @@ A reusable engine for interactive study pages: **Learn → Worked examples → P
    ```
 
    In the browser, `__selftest()` in the console does a lighter version of the same check.
-5. To publish as a claude.ai Artifact, build a second copy with `--artifact` (it drops the document wrapper the Artifact host adds itself) and publish that file. The plain build opens directly from disk.
+5. To publish as a claude.ai Artifact, publish the plain build: the artifact server now wants a full document that starts with `<!doctype html>`. (`--artifact` still drops the wrapper for hosts that add their own.) The plain build also opens directly from disk.
 
 ## Content model
 
 ```
 COURSE
  ├─ title, brand, storageKey, eyebrow, headline, lead
+ ├─ search (optional, one line): plain-text page description, built into <meta name="claude:search">
  ├─ masteryStreak (default 2), defaultTol (default 0.02), hint(q, v)
  ├─ notes:     [{title, html}]                 panels on the Start page
  ├─ reference: [{chapter, title, html}]        Reference tab
@@ -53,6 +54,7 @@ Each **question type** has a `gen()` that returns a fresh question every call. T
 | `mcq(q, correct, wrongs, sol)` | concept checks, classification | choices are shuffled |
 | `mcqFixed(q, choices, i, sol)` | slide questions with fixed A–E order | |
 | `text(q, ans, sol, {check, accept, fmt})` | typed answers (formulas, configurations, names) | `check(str)` returns `true`/`false` or `{ok, msg}`; or `accept` list compared with `norm()` |
+| `text(q, ans, sol, {code:true, rows, starter, run, checkAns})` | code answers | a monospace box with Run / Check buttons; `run(src)` returns HTML for the output area, `check(src)` may return `{retry:true, msg}` for a code error so the attempt is not counted; `checkAns` is the reference text the self-test feeds to `check` |
 | `multi(q, choices, correct, sol)` | select all that apply | exact set match |
 | `order(q, itemsInOrder, dir, sol)` | ranking | exact sequence |
 | `poolGen([[q, correct, wrongs, why], ...])` | quick concept-check banks | |

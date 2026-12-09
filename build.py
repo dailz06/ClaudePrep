@@ -41,6 +41,12 @@ def main(argv):
     title = m.group(2) if m else "Practice"
     tpl = (HERE / "engine.html").read_text(encoding="utf-8")
     html = tpl.replace("{{TITLE}}", title).replace("/*{{CONTENT}}*/", content)
+    # Optional COURSE.search: a plain-text description put in <meta name="claude:search">
+    # right after <title> (claude.ai artifacts use it for search). Single-line string only.
+    s = re.search(r"\bsearch\s*:\s*(['\"`])(.+?)\1", content)
+    if s:
+        desc = s.group(2).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+        html = html.replace("</title>", '</title>\n<meta name="claude:search" content="' + desc + '">', 1)
     if artifact:
         html = to_artifact(html)
     out.write_text(html, encoding="utf-8")

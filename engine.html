@@ -179,6 +179,10 @@ table.mini th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;col
 .ansrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ans{font:inherit;font-family:var(--fm);font-size:1rem;padding:8px 10px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);width:220px;max-width:100%}
 .ans.wide{width:420px}
+textarea.ans.code{display:block;width:100%;min-height:9em;resize:vertical;font-size:.9rem;line-height:1.45;tab-size:4;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.codeform{display:grid;gap:8px}
+.runout{margin-top:10px}
+.runout:empty{display:none}
 .ans:focus{border-color:var(--accent);outline:none}
 .unit{font-family:var(--fm);font-size:.9rem;color:var(--muted);min-width:2ch}
 .fmt-hint{font-size:.78rem;color:var(--muted);margin:.4em 0 0}
@@ -243,14 +247,14 @@ select{font:inherit;padding:7px 10px;border-radius:6px;border:1.5px solid var(--
 .rbody{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 20px;overflow-x:auto}
 .rbody table.mini{margin:0}
 
-@media (max-width:980px){.hero{grid-template-columns:1fr}}
+@media (max-width:980px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
-  .chlayout{grid-template-columns:1fr}
+  .chlayout{grid-template-columns:minmax(0,1fr)}
   .toc{position:static;max-height:none}
   .toc ol{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}
   .toc button{grid-template-columns:auto auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface);width:auto}
   .toc .tt{display:none}
-  .concept-grid{grid-template-columns:1fr}
+  .concept-grid{grid-template-columns:minmax(0,1fr)}
   .traps{position:static}
   .brand{display:none}
 }
@@ -321,7 +325,8 @@ function mcq(q,correct,wrongs,sol,o={}){
 /* mcqFixed: choices in a fixed order (e.g. A–E from a slide), correct = index */
 const mcqFixed=(q,choices,correct,sol)=>({kind:'mcq',q,choices,correct,sol});
 /* text: ans = display string; check(str) → true/false or {ok, msg}; accept = list of strings if no check */
-const text=(q,ans,sol,o={})=>({kind:'text',q,ans,sol,check:o.check,accept:o.accept,fmt:o.fmt,wide:o.wide,placeholder:o.placeholder});
+/* code:true → multi-line editor (rows, starter text); run(str) → HTML shown by a Run button, not graded; checkAns = plain-text answer the self-test feeds to check() */
+const text=(q,ans,sol,o={})=>({kind:'text',q,ans,sol,check:o.check,accept:o.accept,fmt:o.fmt,wide:o.wide,placeholder:o.placeholder,code:o.code,rows:o.rows,starter:o.starter,run:o.run,checkAns:o.checkAns});
 /* multi: select all that apply. correct = array of correct choice strings */
 function multi(q,choices,correct,sol){
   const ch=shuffle(choices);
@@ -408,6 +413,9 @@ function mountQ(box,ref,mode,onDone){
   let body=`<div class="qprompt">${q.q}</div>`;
   if(q.kind==='num'){
     body+=`<form class="ansrow" autocomplete="off"><label class="vh" for="${id}">Your answer</label><input id="${id}" class="ans" inputmode="text" placeholder="Your answer" spellcheck="false"><span class="unit">${q.unit||''}</span><button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">Show solution</button></form><p class="fmt-hint">${C.numHint||'Scientific notation: type 6.0e14 or 6.0x10^14. Fractions like 4/3 work.'}</p>`;
+  } else if(q.kind==='text'&&q.code){
+    const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    body+=`<form class="codeform" autocomplete="off"><label class="vh" for="${id}">Your code</label><textarea id="${id}" class="ans code" rows="${q.rows||10}" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${q.placeholder||'Type your MATLAB code here'}">${esc(q.starter||'')}</textarea><div class="ansrow">${q.run?'<button class="btn run" type="button">Run</button>':''}<button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">Show solution</button></div></form><p class="fmt-hint">${q.fmt||(q.run?'Run shows the output and figure without grading. Check grades it. Ctrl+Enter = Check.':'Ctrl+Enter = Check.')}</p><div class="runout" aria-live="polite"></div>`;
   } else if(q.kind==='text'){
     body+=`<form class="ansrow" autocomplete="off"><label class="vh" for="${id}">Your answer</label><input id="${id}" class="ans${q.wide?' wide':''}" placeholder="${q.placeholder||'Your answer'}" spellcheck="false" autocapitalize="off"><button class="btn primary" type="submit">Check</button><button class="btn ghost reveal" type="button">Show solution</button></form>${q.fmt?`<p class="fmt-hint">${q.fmt}</p>`:''}`;
   } else if(q.kind==='mcq'){
@@ -440,12 +448,21 @@ function mountQ(box,ref,mode,onDone){
       finish(ok, ok?`<b>Correct.</b> Expected ${answerText(q)}.`:`<b>Not quite.</b> You entered ${fx(v,4)}; the answer is <b>${answerText(q)}</b>. ${hint(q,v)}`);
     });
   } else if(q.kind==='text'){
-    const form=box.querySelector('form'),inp=box.querySelector('input');
+    const form=box.querySelector('form'),inp=box.querySelector('input,textarea');
+    if(q.code){
+      inp.addEventListener('keydown',e=>{
+        if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit();}
+        else if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const a=inp.selectionStart,b=inp.selectionEnd;inp.setRangeText('    ',a,b,'end');}
+      });
+      const rb=box.querySelector('.run'),ro=box.querySelector('.runout');
+      if(rb) rb.onclick=()=>{let h;try{h=q.run(inp.value);}catch(e){h='<p class="fb bad">'+e.message+'</p>';}ro.innerHTML=h;};
+    }
     form.addEventListener('submit',e=>{e.preventDefault(); if(done) return;
-      const s=inp.value.trim(); if(!s){fb.hidden=false;fb.className='fb warn';fb.textContent='Type an answer first.';return;}
+      const s=q.code?inp.value.replace(/\s+$/,''):inp.value.trim(); if(!s.trim()){fb.hidden=false;fb.className='fb warn';fb.textContent='Type an answer first.';return;}
       let res=q.check?q.check(s):(q.accept||[q.ans]).some(a=>norm(a)===norm(s));
       if(typeof res==='boolean') res={ok:res};
       if(res.retry){fb.hidden=false;fb.className='fb warn';fb.innerHTML=res.msg;return;}
+      if(q.code){const ro=box.querySelector('.runout'); if(ro) ro.innerHTML='';}
       finish(res.ok,(res.ok?'<b>Correct.</b> ':`<b>Not quite.</b> The answer is <b>${q.ans}</b>. `)+(res.msg||''));
     });
   } else if(q.kind==='mcq'){
@@ -711,7 +728,7 @@ window.__selftest=(n=25)=>{const bad=[];ALL.forEach(x=>{for(let i=0;i<n;i++){try
   if(!q||!q.q) throw new Error('no prompt');
   if(q.kind==='num'&&!isFinite(q.ans)) throw new Error('non-finite answer');
   if(q.kind==='mcq'&&(q.correct<0||q.choices.length<2)) throw new Error('bad mcq ('+q.choices.length+' choices, correct '+q.correct+')');
-  if(q.kind==='text'&&q.check){const r=q.check(String(q.checkAns??q.ans).replace(/<[^>]+>/g,''));if(!(r===true||r&&r.ok))throw new Error('own answer rejected: '+q.ans);}
+  if(q.kind==='text'&&q.check){const r=q.check(String(q.checkAns??q.ans).replace(/<\/?[a-zA-Z][^>]*>/g,''));if(!(r===true||r&&r.ok))throw new Error('own answer rejected: '+q.ans);}
   if(q.kind==='order'&&q.items.length<2) throw new Error('order too short');
   if(/undefined|\bNaN\b|\[object/.test([q.q,q.sol||'',...(q.choices||[]),...(q.items||[])].join(' | '))) throw new Error('undefined/NaN in text');
 }catch(e){bad.push(x.k+': '+e.message);break;}}});return bad.length?bad:'all '+ALL.length+' generators OK';};
