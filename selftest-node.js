@@ -21,6 +21,8 @@ vm.createContext(sandbox);
 vm.runInContext(scripts[0] + '\n' + scripts[1] + '\n;this.COURSE=COURSE;this.norm=norm;', sandbox);
 const C = sandbox.COURSE;
 const strip = s => String(s).replace(/<\/?[a-zA-Z][^>]*>/g, '');
+// graph choices have no text: compare their markup instead (minus random clip-path ids)
+const choiceKey = s => !/<svg/i.test(s) ? strip(s) : String(s).replace(/id="[^"]*"|url\(#[^)]*\)/g, '');
 let types = 0; const bad = [];
 for (const c of C.chapters) for (const t of c.topics) for (const y of t.types) {
   types++;
@@ -36,7 +38,7 @@ for (const c of C.chapters) for (const t of c.topics) for (const y of t.types) {
       if (q.kind === 'mcq') {
         if (q.correct < 0) return 'correct answer missing';
         if (q.choices.length < 2) return 'only ' + q.choices.length + ' choice(s): ' + strip(q.q).slice(0, 80);
-        if (new Set(q.choices.map(strip)).size !== q.choices.length) return 'duplicate choices: ' + q.choices.map(strip).join(' | ');
+        if (new Set(q.choices.map(choiceKey)).size !== q.choices.length) return 'duplicate choices: ' + q.choices.map(strip).join(' | ');
       }
       if (q.kind === 'text') {
         const a = strip(q.checkAns ?? q.ans);

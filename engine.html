@@ -101,7 +101,11 @@ main{padding-block:28px 72px}
 .ch-head{display:flex;gap:18px;align-items:center;margin-bottom:26px}
 .ch-head .tile{--s:76px}
 .ch-sub{color:var(--muted);margin:.35em 0 0}
-.chlayout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+.chlayout{display:grid;grid-template-columns:var(--tocw,260px) 20px minmax(0,1fr);gap:4px;align-items:start}
+.tocsize{align-self:stretch;position:relative;cursor:col-resize;touch-action:none;border-radius:4px}
+.tocsize::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;border-radius:1px;background:var(--line);transition:background .15s}
+.tocsize:hover::before,.tocsize:focus-visible::before,.tocsize.drag::before{background:var(--accent)}
+body.resizing{cursor:col-resize;user-select:none}
 .toc{position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}
 .toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .toc button{width:100%;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px;padding:8px;border-radius:6px;border:1px solid transparent;background:none;color:var(--ink);font:inherit;font-size:.9rem;line-height:1.3;text-align:left;cursor:pointer}
@@ -278,6 +282,7 @@ select{font:inherit;padding:7px 10px;border-radius:6px;border:1.5px solid var(--
 @media (max-width:980px){.hero{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){
   .chlayout{grid-template-columns:minmax(0,1fr)}
+  .tocsize{display:none}
   .toc{position:static;max-height:none}
   .toc ol{display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}
   .toc button{grid-template-columns:auto auto;white-space:nowrap;border:1px solid var(--line);background:var(--surface);width:auto}
@@ -394,6 +399,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d;}ca
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 let ST=load(KEY,{}); const UI=load(KEY+'-ui',{topic:{},tab:{}}); UI.topic=UI.topic||{}; UI.tab=UI.tab||{};
 const saveUI=()=>store(KEY+'-ui',UI);
+if(UI.tocw) document.documentElement.style.setProperty('--tocw',UI.tocw+'px');
 const tk=(c,t,y)=>c.id+'.'+t.id+'.'+y.id;
 const ALL=[],BYK={}; CHS.forEach(c=>c.topics.forEach(t=>t.types.forEach(y=>{const x={c,t,y,k:tk(c,t,y)};ALL.push(x);BYK[x.k]=x;})));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -651,9 +657,30 @@ function renderChapter(c){
   v.style.setProperty('--accent',cv(c));
   const toc=c.topics.map((t,i)=>`<li><button type="button" data-ti="${i}"><span class="sec">${t.sec||''}</span><span class="tt">${t.title}</span><span class="tp" data-tp="${c.id}.${t.id}"></span></button></li>`).join('');
   v.innerHTML=`<div class="ch-head"><div class="tile"><span>${c.num}</span></div><div><p class="eyebrow">${c.label||'Chapter '+c.num}${c.source?' · '+c.source:''}</p><h1>${c.title}</h1><p class="ch-sub"><span data-chp="${c.id}"></span></p></div></div>
-  <div class="chlayout"><nav class="toc" aria-label="Topics"><p class="lbl">Topics</p><ol>${toc}</ol></nav><div class="tpane"></div></div>`;
+  <div class="chlayout"><nav class="toc" aria-label="Topics"><p class="lbl">Topics</p><ol>${toc}</ol></nav><div class="tocsize" role="separator" aria-orientation="vertical" aria-label="Resize topic list" tabindex="0" title="Drag to resize · double-click to reset"></div><div class="tpane"></div></div>`;
+  wireTocSize(v.querySelector('.tocsize'),v.querySelector('.toc'));
   $$('.toc button',v).forEach(b=>b.onclick=()=>{showTopic(c,+b.dataset.ti);scrollToEl('view-'+c.id);});
   showTopic(c,Math.min(UI.topic[c.id]||0,c.topics.length-1),true);
+}
+/* drag the line between the topic list and the content to resize the list (saved per guide) */
+function setTocW(w){
+  if(w==null){delete UI.tocw;document.documentElement.style.removeProperty('--tocw');}
+  else{w=Math.round(Math.max(180,Math.min(520,w)));UI.tocw=w;document.documentElement.style.setProperty('--tocw',w+'px');}
+  saveUI();
+}
+function wireTocSize(h,nav){
+  h.addEventListener('pointerdown',e=>{
+    e.preventDefault();const x0=e.clientX,w0=nav.getBoundingClientRect().width;
+    h.setPointerCapture(e.pointerId);h.classList.add('drag');document.body.classList.add('resizing');
+    const mv=ev=>setTocW(w0+ev.clientX-x0);
+    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);h.classList.remove('drag');document.body.classList.remove('resizing');};
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+  });
+  h.addEventListener('dblclick',()=>setTocW(null));
+  h.addEventListener('keydown',e=>{const w=nav.getBoundingClientRect().width;
+    if(e.key==='ArrowLeft'){e.preventDefault();setTocW(w-20);}
+    else if(e.key==='ArrowRight'){e.preventDefault();setTocW(w+20);}
+    else if(e.key==='Home'||e.key==='Escape'){e.preventDefault();setTocW(null);}});
 }
 function showTopic(c,i,silent){
   UI.topic[c.id]=i; saveUI();
